@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#141c35">
-<meta name="description" content="Личный кабинет партнёра курса «Мир Элли» — ваша реферальная ссылка, промокод и статистика приглашений.">
+<meta name="description" content="Кабинет партнёра курса «Мир Элли» — ваша реферальная ссылка, промокод и статистика приглашений. Здесь же можно стать партнёром.">
 <title>Кабинет партнёра — Мир Элли</title>
 <style>
 :root {
@@ -184,6 +184,7 @@ header.top {
   border: 1px solid var(--gold-dim);
 }
 .btn-primary:hover { background: #f8dc96; }
+.btn-primary:disabled { opacity: 0.7; cursor: default; }
 .btn-secondary {
   background: var(--white);
   color: var(--ink);
@@ -314,7 +315,7 @@ tbody tr:hover { background: #fafaf7; }
 /* LOGIN FORM */
 .login-card {
   max-width: 480px;
-  margin: 40px auto;
+  margin: 0 auto 24px;
   text-align: center;
 }
 .login-card input {
@@ -330,6 +331,59 @@ tbody tr:hover { background: #fafaf7; }
 }
 .login-card input:focus { border-color: var(--gold-dim); }
 .login-card .btn { width: 100%; }
+
+/* JOIN FORM (автоматическая регистрация партнёра) */
+.join-card {
+  max-width: 480px;
+  margin: 0 auto 24px;
+  text-align: left;
+}
+.join-card h2 { font-size: 22px; }
+.join-fields input {
+  width: 100%;
+  padding: 12px 14px;
+  font-size: 15px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+.join-fields input:focus { border-color: var(--gold-dim); }
+.claim-row { display: flex; gap: 10px; margin-top: 4px; }
+.claim-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 14px;
+  font-family: "SF Mono", "Consolas", "Menlo", monospace;
+  font-size: 15px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--ink);
+  min-height: 48px;
+}
+.success-code {
+  font: 700 30px/1.2 Georgia, serif;
+  letter-spacing: 0.05em;
+  color: var(--gold-dim);
+  word-break: break-all;
+  margin: 4px 0 2px;
+}
+.success-claim {
+  background: var(--warning-bg);
+  border: 1px dashed var(--warning);
+  border-radius: 8px;
+  padding: 14px 16px;
+  margin-top: 16px;
+}
+.success-claim .claim-num {
+  font: 700 26px/1.2 "SF Mono", "Consolas", monospace;
+  letter-spacing: 0.12em;
+  color: #6d4c1f;
+}
 
 /* TOAST */
 .toast {
@@ -413,6 +467,8 @@ footer {
   .stat-card { padding: 16px 10px; }
   .stat-num { font-size: 24px; }
   .promo-code { font-size: 22px; }
+  .success-code { font-size: 24px; }
+  .success-claim .claim-num { font-size: 20px; }
 }
 </style>
 </head>
@@ -441,9 +497,10 @@ footer {
     <span>Загружаем ваш кабинет…</span>
   </div>
 
-  <!-- Состояние: форма входа (если нет токена) -->
+  <!-- Состояние: форма входа + саморегистрация (если нет токена) -->
   <div id="login-section" hidden>
-    <div class="card login-card">
+
+    <div class="card login-card" id="login-card">
       <p class="eyebrow">Вход в кабинет</p>
       <h2 style="margin: 8px 0 16px;">Введите ваш токен доступа</h2>
       <p class="hint" style="margin-bottom: 20px;">Токен — это длинная строка из вашей персональной ссылки.<br>Если у вас есть ссылка вида <code>?p=abcdef...</code> — просто откройте её.</p>
@@ -451,6 +508,44 @@ footer {
       <button class="btn btn-primary" id="login-btn">Войти →</button>
       <div id="login-error" class="error-box" hidden style="margin-top: 16px;"></div>
     </div>
+
+    <!-- Саморегистрация: стать партнёром -->
+    <div class="card join-card" id="join-card">
+      <p class="eyebrow">Партнёрская программа</p>
+      <h2 style="margin: 8px 0 6px;">Хочу стать партнёром</h2>
+      <p class="hint" style="margin-bottom: 16px;">Заполните форму — промокод, ссылка для друзей и кабинет создадутся сразу. Каждому пришедшему по вашей ссылке — скидка 10%, вам — 10% комиссии с его оплаты.</p>
+      <div class="join-fields">
+        <input type="text" id="join-name" maxlength="40" placeholder="Ваше имя" autocomplete="name">
+        <input type="text" id="join-tg" maxlength="40" placeholder="Телеграм, например @maria — необязательно" autocomplete="off">
+        <input type="text" id="join-code" maxlength="16" placeholder="Желаемый промокод, например MARIA10 — необязательно" autocomplete="off">
+        <input type="text" id="join-secret" maxlength="30" placeholder="Кодовое слово с последнего занятия" autocomplete="off">
+      </div>
+      <button class="btn btn-primary" id="join-btn" style="width: 100%;">Создать мой кабинет</button>
+      <div id="join-error" class="error-box" hidden style="margin-top: 16px;"></div>
+      <p class="hint" style="margin-top: 16px;">Уже регистрировались? Введите свой код заявки — <a href="#" id="claim-toggle">восстановить кабинет</a>.</p>
+    </div>
+
+    <!-- Восстановление входа по коду заявки -->
+    <div class="card join-card" id="claim-card" hidden>
+      <p class="eyebrow">Восстановление входа</p>
+      <h2 style="margin: 8px 0 6px;">Код заявки</h2>
+      <p class="hint" style="margin-bottom: 16px;">Шесть знаков, которые вы получили при регистрации (например X7K2QP). Введите их — кабинет откроется.</p>
+      <div class="claim-row">
+        <input type="text" id="claim-input" maxlength="8" placeholder="X7K2QP" autocomplete="off">
+        <button class="btn btn-primary" id="claim-btn">Войти</button>
+      </div>
+      <div id="claim-error" class="error-box" hidden style="margin-top: 16px;"></div>
+      <p class="hint" style="margin-top: 16px;"><a href="#" id="claim-back">← Вернуться назад</a></p>
+    </div>
+
+    <!-- Успешная регистрация -->
+    <div class="card join-card" id="join-success" hidden>
+      <p class="eyebrow">Готово</p>
+      <h2 id="join-success-title" style="margin: 8px 0 6px;">Вы в программе!</h2>
+      <div id="join-success-body"></div>
+      <button class="btn btn-primary" id="enter-dashboard" style="width: 100%; margin-top: 8px;">Открыть мой кабинет →</button>
+    </div>
+
   </div>
 
   <!-- Состояние: ошибка -->
@@ -579,6 +674,7 @@ const TOKEN_STORAGE_KEY = "elli_affiliate_token_v1";
 // =====================================================
 let currentToken = null;
 let refreshTimer = null;
+let pendingToken = null; // токен из успешной регистрации до входа в кабинет
 
 // =====================================================
 //  INIT
@@ -603,7 +699,7 @@ let refreshTimer = null;
     showLogin();
   }
 
-  // Слушатели
+  // Слушатели: вход по токену
   document.getElementById('login-btn').addEventListener('click', handleLogin);
   document.getElementById('token-input').addEventListener('keydown', function(e) {
     if (e.key === 'Enter') handleLogin();
@@ -621,10 +717,56 @@ let refreshTimer = null;
   document.getElementById('copy-code').addEventListener('click', function() {
     copyToClipboard(document.getElementById('promo-code').textContent, 'Промокод скопирован');
   });
+
+  // Слушатели: саморегистрация
+  document.getElementById('join-btn').addEventListener('click', handleJoin);
+  ['join-name', 'join-tg', 'join-code', 'join-secret'].forEach(function(id) {
+    document.getElementById(id).addEventListener('keydown', function(e) {
+      if (e.key === 'Enter') handleJoin();
+    });
+  });
+  document.getElementById('claim-toggle').addEventListener('click', function(e) {
+    e.preventDefault();
+    showCard('claim');
+  });
+  document.getElementById('claim-back').addEventListener('click', function(e) {
+    e.preventDefault();
+    showCard('join');
+  });
+  document.getElementById('claim-btn').addEventListener('click', handleClaim);
+  document.getElementById('claim-input').addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') handleClaim();
+  });
+  document.getElementById('enter-dashboard').addEventListener('click', function() {
+    if (pendingToken) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, pendingToken);
+      loadDashboard(pendingToken);
+    }
+  });
 })();
 
 // =====================================================
-//  LOGIN
+//  ПЕРЕКЛЮЧЕНИЕ КАРТОЧЕК ВХОДА/РЕГИСТРАЦИИ
+// =====================================================
+function showCard(which) {
+  const login = document.getElementById('login-card');
+  const join = document.getElementById('join-card');
+  const claim = document.getElementById('claim-card');
+  const success = document.getElementById('join-success');
+  login.hidden = (which !== 'login');
+  join.hidden = (which !== 'join');
+  claim.hidden = (which !== 'claim');
+  success.hidden = true;
+}
+
+function showLogin() {
+  hideAll();
+  document.getElementById('login-section').hidden = false;
+  showCard('join');
+}
+
+// =====================================================
+//  LOGIN (по токену)
 // =====================================================
 function handleLogin() {
   const input = document.getElementById('token-input');
@@ -651,14 +793,10 @@ function showLoginError(msg) {
   errBox.hidden = false;
 }
 
-function showLogin() {
-  hideAll();
-  document.getElementById('login-section').hidden = false;
-}
-
 function handleLogout() {
   localStorage.removeItem(TOKEN_STORAGE_KEY);
   currentToken = null;
+  pendingToken = null;
   if (refreshTimer) clearTimeout(refreshTimer);
   // Убираем ?p=... из URL
   if (window.location.search) {
@@ -666,6 +804,202 @@ function handleLogout() {
   }
   showLogin();
   document.getElementById('token-input').value = '';
+}
+
+// =====================================================
+//  САМОРЕГИСТРАЦИЯ ПАРТНЁРА
+// =====================================================
+function setJoinError(msg) {
+  const box = document.getElementById('join-error');
+  if (msg) {
+    box.textContent = msg;
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+  }
+}
+
+async function handleJoin() {
+  const name = document.getElementById('join-name').value.trim();
+  const tg = document.getElementById('join-tg').value.trim();
+  const code = document.getElementById('join-code').value.trim();
+  const secret = document.getElementById('join-secret').value.trim();
+  const btn = document.getElementById('join-btn');
+
+  setJoinError('');
+
+  if (name.length < 2) {
+    setJoinError('Напишите имя — хотя бы пару букв.');
+    return;
+  }
+  if (!secret) {
+    setJoinError('Введите кодовое слово — оно прозвучало на последнем занятии.');
+    return;
+  }
+  if (code && !/^[A-Za-z0-9]{3,16}$/.test(code)) {
+    setJoinError('Промокод: только латинские буквы и цифры, от 3 до 16 знаков, без пробелов.');
+    return;
+  }
+
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = 'Создаём…';
+
+  try {
+    const url = APPS_SCRIPT_URL
+      + '?action=registerPartner'
+      + '&name=' + encodeURIComponent(name)
+      + '&telegram=' + encodeURIComponent(tg)
+      + '&code=' + encodeURIComponent(code)
+      + '&secret=' + encodeURIComponent(secret)
+      + '&_t=' + Date.now();
+    const res = await fetch(url, { method: 'GET' });
+
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+
+    if (data.ok) {
+      showJoinSuccess(data);
+      return;
+    }
+
+    if (data.error === 'wrong_secret') {
+      setJoinError('Кодовое слово не подошло. Проверьте — оно прозвучало на последнем занятии. Если не помните, напишите автору курса.');
+    } else if (data.error === 'bad_code') {
+      setJoinError('Промокод не подошёл: только латинские буквы и цифры, от 3 до 16 знаков. Или оставьте поле пустым — придумаем сами.');
+    } else if (data.error === 'bad_name') {
+      setJoinError('Напишите имя — хотя бы пару букв.');
+    } else {
+      setJoinError('Не получилось создать кабинет. Попробуйте ещё раз или напишите автору курса.');
+    }
+
+  } catch (err) {
+    setJoinError('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
+}
+
+function showJoinSuccess(data) {
+  const approved = data.status === 'approved';
+  pendingToken = approved ? data.token : null;
+
+  document.getElementById('login-card').hidden = true;
+  document.getElementById('join-card').hidden = true;
+  document.getElementById('claim-card').hidden = true;
+  document.getElementById('join-success').hidden = false;
+
+  document.getElementById('join-success-title').textContent = approved
+    ? ('Вы в программе, ' + (data.name || '') + '!')
+    : 'Заявка принята!';
+
+  let html = '';
+
+  if (approved) {
+    html += '<p class="hint" style="margin-top:10px;">Ваш промокод'
+      + (data.code && data.code !== (data.desired || '').toUpperCase() ? ' (желаемый был занят — подобрали свободный)' : '')
+      + ':</p>';
+    html += '<div class="success-code">' + escapeHtml(data.code || '') + '</div>';
+    html += '<div class="link-block" style="margin-top:14px; padding-top:14px;">'
+      + '<p class="label">Ваша ссылка для друзей</p>'
+      + '<div class="link-row">'
+      + '<input type="text" id="new-ref-link" readonly value="' + escapeHtml(data.referral_link || '') + '">'
+      + '<button class="btn btn-primary" id="copy-new-ref" type="button">Копировать</button>'
+      + '</div>'
+      + '<p class="hint">Кто придёт по ссылке — увидит на сайте скидку 10%. С каждой оплаты пришедшего вы получаете 10% комиссии — всё будет видно в кабинете.</p>'
+      + '</div>';
+  } else {
+    html += '<p class="hint" style="margin-top:10px;">Ваша заявка записана. После одобрения автором курса возвращайтесь на эту страницу, введите код заявки — и кабинет откроется.</p>';
+  }
+
+  html += '<div class="success-claim">'
+    + '<p class="hint" style="margin:0 0 6px;">Ваш код заявки — запишите его. По нему вы вернётесь в кабинет с любого устройства:</p>'
+    + '<div class="claim-num">' + escapeHtml(data.claim || '') + '</div>'
+    + '</div>';
+
+  document.getElementById('join-success-body').innerHTML = html;
+
+  const enterBtn = document.getElementById('enter-dashboard');
+  enterBtn.hidden = !approved;
+
+  const copyBtn = document.getElementById('copy-new-ref');
+  if (copyBtn) {
+    copyBtn.addEventListener('click', function() {
+      copyToClipboard(data.referral_link || '', 'Ссылка скопирована');
+    });
+  }
+}
+
+// =====================================================
+//  ВОССТАНОВЛЕНИЕ ВХОДА ПО КОДУ ЗАЯВКИ
+// =====================================================
+function setClaimError(msg) {
+  const box = document.getElementById('claim-error');
+  if (msg) {
+    box.textContent = msg;
+    box.hidden = false;
+  } else {
+    box.hidden = true;
+  }
+}
+
+async function handleClaim() {
+  const input = document.getElementById('claim-input');
+  const claim = input.value.trim().toUpperCase();
+  const btn = document.getElementById('claim-btn');
+
+  setClaimError('');
+
+  if (claim.length < 4) {
+    setClaimError('Введите код заявки — шесть знаков, выданные при регистрации.');
+    return;
+  }
+
+  btn.disabled = true;
+  const oldLabel = btn.textContent;
+  btn.textContent = 'Проверяем…';
+
+  try {
+    const url = APPS_SCRIPT_URL
+      + '?action=checkClaim'
+      + '&claim=' + encodeURIComponent(claim)
+      + '&_t=' + Date.now();
+    const res = await fetch(url, { method: 'GET' });
+
+    if (!res.ok) {
+      throw new Error('HTTP ' + res.status);
+    }
+
+    const data = await res.json();
+
+    if (data.ok && data.status === 'approved' && data.token) {
+      localStorage.setItem(TOKEN_STORAGE_KEY, data.token);
+      loadDashboard(data.token);
+      return;
+    }
+
+    if (data.ok && data.status === 'pending') {
+      setClaimError('Заявка ещё ждёт одобрения. Загляните позже — этот же код откроет кабинет.');
+      return;
+    }
+
+    if (data.error === 'rejected') {
+      setClaimError('Эта заявка не была одобрена. Если считаете, что это ошибка — напишите автору курса.');
+      return;
+    }
+
+    setClaimError('Такой код заявки не найден. Проверьте буквы — или зарегистрируйтесь заново.');
+
+  } catch (err) {
+    setClaimError('Нет связи с сервером. Проверьте интернет и попробуйте ещё раз.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldLabel;
+  }
 }
 
 // =====================================================
